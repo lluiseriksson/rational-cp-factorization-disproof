@@ -14,7 +14,7 @@ This repository contains the complete verification artifact, exact certificate d
 
 ## Verification Tiers
 
-- **Theorem 1:** Tier L2 (standalone zero-float exact $\mathbb{Q}(2^{1/3})$ and rational-interval certificate `verify/verify_zero_float.py`, AST `(0, 0, 0)`) + Tier L3 auxiliary kernel proofs (`lean/RationalCP.lean`, 14 `Init`-only Lean 4.36.0 theorems).
+- **Theorem 1:** Tier L2 (standalone zero-float exact $\mathbb{Q}(2^{1/3})$ and rational-interval certificate `verify/verify_zero_float.py`, AST `(0, 0, 0)`) + Tier L3 auxiliary kernel proofs (`lean/RationalCP.lean`, 16 `Init`-only Lean 4.36.0 theorems).
 - **Theorems 2 and 3:** Tier L1 (complete self-contained proofs + Lean 4.36.0 auxiliary algebraic/combinatorial lemmas + `pytest` checks).
 
 ## Reproducing All Checks

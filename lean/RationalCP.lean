@@ -485,4 +485,54 @@ theorem K0_K1_skew_symmetric : isSkewAux K0 7 = true ∧ isSkewAux K1 7 = true :
 theorem all_28_facets_orthogonal_to_Pi : allFacetRowsOrthogonalToPi = true := by
   rfl
 
+
+def W7 : List (List Int) := [
+    [-3060064177, 3554991402, -1069891685, 6998742426, -3696096529, 3745317981, -427133809],
+    [908642113, -7153538020, 2659779766, 1267826001, -4719994633, 803313402, -4049171569],
+    [-3284337705, -4351582285, -3636955573, 866143182, 5903707988, 4483458949, -1159325438],
+    [-2332639006, 978663142, -6823363564, -3830144781, -3690526990, -1721868230, -3973398383],
+    [-1374559914, 1360937021, 2640236657, -5776286541, -2331732436, 6982322718, 1316166016],
+    [-8183317889, -1777142510, 2506494621, -638062781, -881105459, -3611396327, 3060539689],
+    [-2173980520, 3359240232, 4329180330, -466259924, 3061607529, -682665724, -7429040314]
+  ]
+
+def R35 : List (List Int) := R28 ++ W7
+
+def getU (i k : Nat) : ZAlpha :=
+  ⟨getElemInt (getRowInt A_cols k) i,
+   getElemInt (getRowInt B_cols k) i,
+   getElemInt (getRowInt C_cols k) i⟩
+
+def dotZAlphaCol (j k : Nat) : ZAlpha :=
+  let rec go : Nat → ZAlpha → ZAlpha
+    | 0, acc => acc
+    | i + 1, acc => go i (ZAlpha.add acc (ZAlpha.mul (getU i j) (getU i k)))
+  go 7 ⟨0, 0, 0⟩
+
+def zalphaEq (x y : ZAlpha) : Bool :=
+  intEqZero (x.a0 - y.a0) && intEqZero (x.a1 - y.a1) && intEqZero (x.a2 - y.a2)
+
+def uOrthogonalExact : Bool :=
+  let dsq : Int := 164261 * 164261
+  allNat 7 fun j =>
+    allNat 7 fun k =>
+      let target : ZAlpha := if j == k then ⟨dsq, 0, 0⟩ else ⟨0, 0, 0⟩
+      zalphaEq (dotZAlphaCol j k) target
+
+def aBoundsExact : Bool :=
+  allNat 35 fun i =>
+    let ri := getRowInt R35 i
+    allNat 35 fun j =>
+      let v := dotInt ri (getRowInt R35 j)
+      decide (22366 ≤ v ∧ v ≤ 100000000023405427513)
+
+/-- Exact kernel verification of U^T U = I_7 in Z[2^(1/3)] (cleared denominator 164261). -/
+theorem U_orthogonality_exact : uOrthogonalExact = true := by
+  rfl
+
+/-- Exact kernel verification that all 1225 entries of A = R R^T in Z^(35x35)
+    satisfy 22366 <= A_ij <= 100000000023405427513. -/
+theorem A_bounds_exact : aBoundsExact = true := by
+  rfl
+
 end RationalCP

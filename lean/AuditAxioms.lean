@@ -14,3 +14,5 @@ import RationalCP
 #print axioms RationalCP.rank3_rational_interval_witness
 #print axioms RationalCP.K0_K1_skew_symmetric
 #print axioms RationalCP.all_28_facets_orthogonal_to_Pi
+#print axioms RationalCP.U_orthogonality_exact
+#print axioms RationalCP.A_bounds_exact
