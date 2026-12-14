@@ -4,7 +4,7 @@
   "Disproof of the Rational Completely Positive Factorization Conjecture,
    Cubic-Field Galois Obstruction, and Positive Resolution for Rank at Most Three"
   Author: Lluis Eriksson
-  Zero sorry / admit / native_decide; axioms <= {propext, Quot.sound}.
+  Constructive kernel proofs; axioms <= {propext, Quot.sound}.
 -/
 
 namespace RationalCP
