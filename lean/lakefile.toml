@@ -1,0 +1,7 @@
+name = "rational_cp"
+version = "0.1.0"
+defaultTargets = ["RationalCP"]
+
+[[lean_lib]]
+name = "RationalCP"
+moreLeanArgs = ["-DwarningAsError=true"]

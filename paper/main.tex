@@ -1,0 +1,605 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\CP}{\mathcal{CP}}
+\newcommand{\COP}{\mathcal{COP}}
+\newcommand{\DNN}{\mathcal{DNN}}
+\newcommand{\Sym}{\mathcal{S}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\cpr}{\operatorname{cp-rank}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\cone}{\operatorname{cone}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\inte}{\operatorname{int}}
+\newcommand{\ext}{\operatorname{ext}}
+\newcommand{\diag}{\operatorname{diag}}
+
+\title{\textbf{Disproof of the Rational Completely Positive Factorization Conjecture, Cubic-Field Galois Obstruction, and Positive Resolution for Rank at Most Three}}
+\author{Lluis Eriksson}
+\date{December 14, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We resolve negatively the Rational Completely Positive Factorization Conjecture posed by Berman, D\"{u}r, and Shaked-Monderer (2015) and formulated as Conjecture~1 of Shaked-Monderer, D\"{u}r, and Berman (2018), which asks whether every completely positive matrix with rational entries admits a completely positive factorization over the rationals. While Dutour Sikiri\'{c}, Sch\"{u}rmann, and Vallentin (2017) proved that every rational matrix in the interior of the completely positive cone $\CP_n$ admits a rational factorization, the boundary case remained open. We construct an explicit, entrywise strictly positive integer matrix $A = R R^T \in \Z_{>0}^{35 \times 35}$ of rank~$7$ and $\cpr(A) = 7$ on the boundary of $\CP_{35}$, together with an exact real factorization over $\Q(2^{1/3})$ and an exact dual quadratic certificate $Q \in \Q(2^{1/3})^{7 \times 7}$, and prove that for every subfield $F \subseteq \R$, the matrix $A$ admits a completely positive factorization over $F$ (or even a positive real-weighted decomposition $A = \sum_{j=1}^m \mu_j y_j y_j^T$ with $y_j \in F_{\ge 0}^{35}$) if and only if $2^{1/3} \in F$. In particular, $A$ has no factorization over $\Q$, no factorization over any totally real number field, and no factorization over any iterated quadratic extension of $\Q$. Second, we prove a Galois-Trace Obstruction Theorem explaining why no totally real number field (and in particular no real quadratic field $\Q(\sqrt{D})$) can realize this non-degenerate exposed-face rigidity, showing that non-totally-real cubic degree~$3$ is minimal for this mechanism. Third, on the positive side, we prove that every rational completely positive matrix $A \in \CP_n \cap \Q^{n \times n}$ of rank at most~$3$ (for arbitrary order $n \ge 1$) admits a rational completely positive factorization, extending the previously known rank at most~$2$ boundary. Every algebraic identity and rational margin in the disproof is independently certified without floating-point arithmetic in \texttt{verify\_zero\_float.py} (AST $(0,0,0)$), cross-checked at $50$ decimal digits in \texttt{mpmath}, and accompanied by $14$ \texttt{Init}-only Lean~4.36.0 theorems.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+A real symmetric $n \times n$ matrix $A$ is \emph{completely positive}, written $A \in \CP_n$, if it admits a factorization $A = B B^T$ for some $n \times m$ entrywise nonnegative matrix $B \in \R_{\ge 0}^{n \times m}$ (equivalently, $A = \sum_{j=1}^m b_j b_j^T$ with $b_j \in \R_{\ge 0}^n$). The minimum number of columns $m$ in such a factorization is the \emph{cp-rank} $\cpr(A)$. Given a subfield $F \subseteq \R$, we say that $A \in \Sym^n(F)$ is \emph{completely positive over $F$} if there exists $B \in F_{\ge 0}^{n \times m}$ such that $A = B B^T$.
+
+Because completely positive matrices form the dual cone to the cone $\COP_n$ of copositive matrices, the question of whether rationality of a completely positive matrix guarantees a rational certificate has been a central open problem in linear algebra and conic optimization. Berman, D\"{u}r, and Shaked-Monderer~\cite{BDSM2015} listed as their first open problem whether every rational completely positive matrix admits a rational cp-factorization. A landmark breakthrough by Dutour Sikiri\'{c}, Sch\"{u}rmann, and Vallentin~\cite{DSV2017} established an affirmative answer for every rational matrix lying in the \emph{interior} $\inte(\CP_n)$. Subsequently, Shaked-Monderer, D\"{u}r, and Berman~\cite{SMDB2018} proved affirmative results for rank at most~$2$, order $n \le 4$, diagonally dominant matrices, and matrices with triangle-free comparison graphs, while formally highlighting the general boundary problem as \emph{Conjecture~1} (and reiterating its open status in the monograph~\cite{SMB2021}):
+\begin{quote}
+\textbf{Conjecture (Berman, D\"{u}r, and Shaked-Monderer~\cite{BDSM2015,SMDB2018}).} \emph{Every rational completely positive matrix is completely positive over $\Q$.}
+\end{quote}
+
+In this paper, we refute this conjecture definitively via an explicit strictly positive integer counterexample on the boundary of $\CP_{35}$, explain algebraically via a Galois-trace identity why non-totally-real cubic fields of degree~$3$ are minimal for non-degenerate exposed-face rigidity, and establish an unconditional positive theorem for all rational completely positive matrices of rank at most~$3$ in every dimension $n \ge 1$.
+
+\subsection{Statement of Main Theorems}
+
+Throughout, let $\alpha := 2^{1/3} \in \R_{>0}$ and $K := \Q(\alpha)$.
+
+\begin{theorem}[Disproof of the Rational CP Conjecture and Exact Field Criterion]\label{thm:main-disproof}
+Let $R \in \Z^{35 \times 7}$ be the explicit full-column-rank integer matrix defined in Section~\ref{sec:construction} and listed completely in Appendix~\ref{app:R}, and set
+\[
+  A := R R^T \in \Z_{>0}^{35 \times 35}.
+\]
+Then:
+\begin{enumerate}
+  \item Every entry of $A$ is a strictly positive integer, with $\min_{i,j} A_{ij} = 22366$ and $\max_{i,j} A_{ij} = 100000000023405427513$, and $\rank(A) = 7$.
+  \item $A \in \CP_{35}$ with $\cpr(A) = 7$; specifically, $A = B B^T$ where $B = R U \in K_{\ge 0}^{35 \times 7}$ has exactly $28$ zero entries and $217$ strictly positive entries, with $U = (I_7 - K_0 - \alpha K_1)(I_7 + K_0 + \alpha K_1)^{-1} \in O(7) \cap K^{7 \times 7}$.
+  \item Every positive real-weighted nonnegative decomposition $A = \sum_{j=1}^m \mu_j y_j y_j^T$ with $\mu_j \in \R_{>0}$ and $y_j \in \R_{\ge 0}^{35} \setminus \{0\}$ consists exclusively of positive scalar multiples of the $7$ columns $v_k := R u_k$ ($k = 1, \dots, 7$) of $B$, and all $7$ rays $\R_{>0} v_k$ occur with total weight~$1$.
+  \item For every subfield $F \subseteq \R$, the following are equivalent:
+  \begin{enumerate}
+    \item[(i)] $A$ is completely positive over $F$ (there exists $B' \in F_{\ge 0}^{35 \times m}$ with $A = B' (B')^T$);
+    \item[(ii)] $A$ admits a positive real-weighted decomposition $A = \sum_{j=1}^m \mu_j y_j y_j^T$ with $\mu_j \in \R_{>0}$ and $y_j \in F_{\ge 0}^{35}$;
+    \item[(iii)] $2^{1/3} \in F$.
+  \end{enumerate}
+\end{enumerate}
+In particular, $A$ is an entrywise strictly positive integer completely positive matrix that is not completely positive over $\Q$, nor over any totally real number field, nor over any iterated quadratic extension of $\Q$.
+\end{theorem}
+
+The construction behind Theorem~\ref{thm:main-disproof} relies on the non-totally-real cubic field $\Q(2^{1/3})$. A natural question is why a real quadratic field $\Q(\sqrt{D})$ does not suffice for this geometric mechanism. The next theorem provides a sharp Galois-theoretic obstruction.
+
+\begin{theorem}[Galois-Trace Obstruction for Totally Real Fields]\label{thm:galois}
+Let $A = R G R^T \in \CP_n \cap \Q^{n \times n}$ where $R \in \Q^{n \times d}$ has full column rank $d$ and $G \in \Sym^d(\Q)$ is positive definite, and let $P^* := \{x \in \R^d : R x \ge 0\}$. Suppose $G = \sum_{k=1}^m \lambda_k u_k u_k^T$ with $\lambda_k \in K_{>0}$ and $u_k \in P^* \cap K^d \setminus \{0\}$ over a totally real number field $K \subset \R$, where either:
+\begin{enumerate}
+  \item[(a)] every weight $\lambda_k$ is totally positive in $K$ (in particular, $\lambda_k = 1$, corresponding to any standard CP-factorization $A = B B^T$ with $B \in K_{\ge 0}^{n \times m}$), or
+  \item[(b)] $m = d$ (minimal-rank decomposition).
+\end{enumerate}
+Suppose further that there exists a symmetric matrix $Q \in \Sym^d(\R)$ such that $\langle Q, G \rangle = 0$, $x^T Q x \ge 0$ for all $x \in P^*$, and for each $k \in \{1, \dots, m\}$, letting $F_k$ be the minimal face of $P^*$ containing $u_k$ and $W_k := \spn_{\R}(F_k)$, the restriction $Q|_{W_k}$ is positive semidefinite with $1$-dimensional kernel $\R u_k$.
+
+Then every $u_k$ is a scalar multiple of a rational vector in $P^* \cap \Q^d$, and $A$ is completely positive over $\Q$.
+\end{theorem}
+
+Complementing Theorem~\ref{thm:main-disproof} (rank~$7$), we close the rank-$3$ case positively across all matrix sizes $n \ge 1$.
+
+\begin{theorem}[Positive Resolution for All Matrices of Rank at Most~$3$]\label{thm:rank3}
+Let $n \ge 1$ and let $A \in \CP_n \cap \Q^{n \times n}$ satisfy $\rank(A) \le 3$. Then $A$ is completely positive over $\Q$.
+\end{theorem}
+
+\subsection{Geometric Mechanism and Verification Tiers}
+
+The proof of Theorem~\ref{thm:main-disproof} operates in the reduced $d$-dimensional column space of $A = R R^T$ ($d = 7$). Lifting any CP-factorization of $A$ through the rational left inverse $P_{\mathrm{left}} = (R^T R)^{-1} R^T \in \Q^{7 \times 35}$ translates CP-factorizations of $A$ bijectively into decompositions $I_7 = \sum_j \mu_j x_j x_j^T$ with $x_j$ in the rational polyhedral cone $C = \{x \in \R^7 : R x \ge 0\}$. We choose an orthonormal basis $u_1, \dots, u_7 \in K^7$ via the Cayley transform of $K_0 + \alpha K_1$, so that each $u_k = a_k + \alpha b_k + \alpha^2 c_k$ spans a $3$-dimensional rational subspace $\Pi_k = \spn_{\R}(a_k, b_k, c_k)$. We then construct an exact symmetric matrix $Q = U M U^T \in K^{7 \times 7}$ with $\tr(Q) = 0$ and strictly positive off-diagonal entries $M_{jk} > 4/5$ ($j \neq k$) such that, for every $k$, $Q u_k \perp \Pi_k$ and $Q|_{\Pi_k \cap u_k^\perp} \succeq I_2$. By Theorem~\ref{thm:galois}, this simultaneous strict transverse positivity is impossible over any totally real field because $\sum_k \sigma(u_k)^T Q \sigma(u_k) = \tr(Q) = 0$ for every real embedding $\sigma$; over $K = \Q(2^{1/3})$, however, the complex embedding $\sigma(u_k) = x_k + i y_k$ yields $\sum_k (x_k^T Q x_k - y_k^T Q y_k) = 0$, allowing $x_k^T Q x_k > 0$ and $y_k^T Q y_k > 0$ simultaneously for all $k$.
+
+Crucially, to certify global copositivity $x^T Q x \ge 0$ on $C$ without any polyhedral facet enumeration or black-box semidefinite solver, we define $R$ using only $35$ explicit integer rows: four basis vectors $r_{k,1}, \dots, r_{k,4} \in \Pi_k^\perp \cap \Z^7$ whose positive cone contains $Q u_k$ in its interior (for each $k = 1, \dots, 7$), plus seven rational corner vectors $w_k \in \Z^7$ approximating $S u_k$ ($S = 10^{10}$) inside $\inte(\cone(u_1, \dots, u_7))$. A completely elementary two-case Cauchy-Schwarz and AM-GM proof (far from every $u_k$ versus within distance $\delta = 1/50000$ of some $u_\ell$) establishes $x^T Q x \ge 0$ on all of $C$ with zero set $\bigcup_{k=1}^7 \R_{\ge 0} u_k$, requiring only explicit exact rational inequalities.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result & Verification Tier & Primary Proof / Certificate & Formal / Automated Checks \\
+\midrule
+Theorem~\ref{thm:main-disproof} & Tier L2 (+ L3 aux.) & Analytic + \texttt{verify\_zero\_float.py} & AST $(0,0,0)$; 50-digit \texttt{mpmath}; \\
+ & & exact $K$-arithmetic \& intervals & Lean 4.36.0 (14 theorems, 0 sorry) \\
+Theorem~\ref{thm:galois} & Tier L1 & Self-contained algebraic proof & Lean 4.36.0 sum-zero lemma; \texttt{pytest} \\
+Theorem~\ref{thm:rank3} & Tier L1 & Self-contained geometric proof & Lean 4.36.0 Schur/interval lemmas; \texttt{pytest} \\
+\bottomrule
+\end{tabular}
+\caption{Verification tier disclosure for all main results. Public MIT repository: \url{https://github.com/lluiseriksson/rational-cp-factorization-disproof}.}
+\label{tab:tiers}
+\end{table}
+
+\section{Explicit Cubic-Field Construction and Exact Data}\label{sec:construction}
+
+Let $d = 7$, $\alpha = 2^{1/3}$, and $K = \Q(\alpha)$. Elements of $K$ are written uniquely as $x = x_0 + x_1 \alpha + x_2 \alpha^2$ with $x_0, x_1, x_2 \in \Q$, with field norm $N_{K/\Q}(x) = x_0^3 + 2 x_1^3 + 4 x_2^3 - 6 x_0 x_1 x_2$.
+
+\subsection{The Exact Orthogonal Matrix \texorpdfstring{$U \in O(7) \cap K^{7 \times 7}$}{U in O(7) cap K(7x7)}}
+
+Define the two sparse $7 \times 7$ skew-symmetric matrices $K_0, K_1 \in \{-1, 0, 1\}^{7 \times 7}$ by
+\[
+K_0 = \begin{pmatrix}
+ 0 & -1 &  0 &  0 &  0 &  1 &  1 \\
+ 1 &  0 &  0 & -1 &  0 & -1 & -1 \\
+ 0 &  0 &  0 &  0 &  1 &  0 & -1 \\
+ 0 &  1 &  0 &  0 &  1 &  0 &  0 \\
+ 0 &  0 & -1 & -1 &  0 &  0 & -1 \\
+-1 &  1 &  0 &  0 &  0 &  0 &  0 \\
+-1 &  1 &  1 &  0 &  1 &  0 &  0
+\end{pmatrix},
+\qquad
+K_1 = \begin{pmatrix}
+ 0 &  1 &  0 &  1 &  0 &  0 &  0 \\
+-1 &  0 &  1 &  0 & -1 &  1 & -1 \\
+ 0 & -1 &  0 &  1 &  0 &  0 &  0 \\
+-1 &  0 & -1 &  0 &  0 &  0 & -1 \\
+ 0 &  1 &  0 &  0 &  0 &  1 &  0 \\
+ 0 & -1 &  0 &  0 & -1 &  0 &  1 \\
+ 0 &  1 &  0 &  1 &  0 & -1 &  0
+\end{pmatrix}.
+\]
+Set $K(\alpha) := K_0 + \alpha K_1 \in \Z[\alpha]^{7 \times 7}$. Since $K(\alpha)^T = -K(\alpha)$ is real skew-symmetric, $I_7 + K(\alpha)$ is invertible over $K$ (all eigenvalues of $I_7 + K(\alpha)$ have real part~$1$, so $\det(I_7 + K(\alpha)) > 0$), and the Cayley transform
+\[
+  U := (I_7 - K(\alpha))(I_7 + K(\alpha))^{-1} \in O(7) \cap K^{7 \times 7}
+\]
+satisfies $U^T U = U U^T = I_7$ identically in $K$. Exact arithmetic in $K$ shows that the least common denominator of all $3 \times 49 = 147$ rational coefficients of $U$ in the basis $\{1, \alpha, \alpha^2\}$ is $D_U = 164261$. Denote the $7$ orthonormal columns of $U$ by $u_1, \dots, u_7 \in K^7$, and write each column in the $\Q$-basis $\{1, \alpha, \alpha^2\}$ as
+\[
+  u_k = a_k + \alpha b_k + \alpha^2 c_k, \qquad a_k, b_k, c_k \in \frac{1}{164261} \Z^7 \subset \Q^7, \qquad k = 1, \dots, 7.
+\]
+Let $\Pi_k := \spn_{\R}(a_k, b_k, c_k) \subseteq \R^7$. Under the complex embedding $\sigma : K \hookrightarrow \C$ sending $\alpha \mapsto \alpha \omega$ with $\omega = -\tfrac{1}{2} + i \tfrac{\sqrt{3}}{2}$, we have $\sigma(u_k) = x_k + i \sqrt{3}\, \tilde{y}_k$ where
+\begin{equation}\label{eq:galois-decomp}
+  x_k = a_k - \frac{1}{2}\alpha b_k - \frac{1}{2}\alpha^2 c_k \in K^7,
+  \qquad
+  \tilde{y}_k = \frac{1}{2}\alpha b_k - \frac{1}{2}\alpha^2 c_k \in K^7.
+\end{equation}
+Notice that the transition matrix from $(a_k, \alpha b_k, \alpha^2 c_k)$ to $(u_k, x_k, \tilde{y}_k)$ has determinant $3/2 \neq 0$, so $\Pi_k = \spn_{\R}(u_k, x_k, \tilde{y}_k)$.
+
+\subsection{The Exact Dual Quadratic Certificate \texorpdfstring{$Q = U M U^T \in K^{7 \times 7}$}{Q = U M UT in K(7x7)}}
+
+Let $X, \widetilde{Y} \in K^{7 \times 7}$ be the matrices with columns $U^T x_k$ and $U^T \tilde{y}_k$, respectively. For a symmetric zero-diagonal matrix $M \in \Sym^7(K)$ (with $21$ upper-triangular entries $M_{ij}$, $1 \le i < j \le 7$), define $Q := U M U^T \in \Sym^7(K)$. Since $u_k = U e_k$, we have $u_k^T Q u_k = M_{kk} = 0$, $\tr(Q) = \tr(M) = 0$, and
+\[
+  u_k^T Q x_k = (M X)_{kk}, \qquad u_k^T Q \tilde{y}_k = (M \widetilde{Y})_{kk}, \qquad k = 1, \dots, 7.
+\]
+Hence the tangency condition $Q u_k \perp \Pi_k$ for all $k = 1, \dots, 7$ is equivalent to the $14$ homogeneous linear equations $(M X)_{kk} = 0$ and $(M \widetilde{Y})_{kk} = 0$ over $K$ in the $21$ upper-triangular entries of $M$. Exact row-reduction over $K$ shows that this $14 \times 21$ system has full rank~$14$, with the last $7$ lexicographic pairs $(3,7)$, $(4,5)$, $(4,6)$, $(4,7)$, $(5,6)$, $(5,7)$, $(6,7)$ (indices $14, \dots, 20$ in $0$-based ordering) as free variables. Setting these $7$ free entries to the exact rational values
+\begin{equation}\label{eq:free-M}
+  M_{3,7} = 1, \quad
+  M_{4,5} = \frac{79}{5}, \quad
+  M_{4,6} = \frac{67}{5}, \quad
+  M_{4,7} = \frac{6}{5}, \quad
+  M_{5,6} = \frac{111}{10}, \quad
+  M_{5,7} = \frac{17}{5}, \quad
+  M_{6,7} = 1,
+\end{equation}
+uniquely determines the remaining $14$ upper-triangular entries of $M \in \Sym^7(K)$ and hence $Q = U M U^T \in \Sym^7(K)$ identically over $K$.
+
+\subsection{The Explicit Integer Matrix \texorpdfstring{$R \in \Z^{35 \times 7}$}{R in Z(35x7)} and Certified Constants}
+
+We construct $R = \binom{R_{28}}{W_7} \in \Z^{35 \times 7}$ in two blocks (all $35$ rows are tabulated in full in Appendix~\ref{app:R}):
+\begin{enumerate}
+  \item \textbf{Facet block $R_{28} \in \Z^{28 \times 7}$.} For each $k \in \{1, \dots, 7\}$, the $4$ rows $r_{k,1}, r_{k,2}, r_{k,3}, r_{k,4} \in \Z^7$ (forming the $4 \times 7$ submatrix $R_k$) lie exactly in $\Pi_k^\perp \cap \Z^7$, meaning $r_{k,s}^T a_k = r_{k,s}^T b_k = r_{k,s}^T c_k = 0$ identically in $\Z$ ($84$ exact integer orthogonality identities, also verified in the Lean~4.36.0 kernel). Moreover, $R_k R_k^T$ is $4 \times 4$ positive definite (so $\{r_{k,1}, \dots, r_{k,4}\}$ is a basis of $\Pi_k^\perp$), $r_{k,s}^T u_j > 0$ for all $j \neq k$, and the exact expansion $Q u_k = \sum_{s=1}^4 \lambda_{k,s} r_{k,s}$ over $K$ has strictly positive coefficients $\lambda_{k,s} > 0$.
+  \item \textbf{Corner block $W_7 \in \Z^{7 \times 7}$.} With integer scale $S := 10^{10}$, the $7$ rows $w_1, \dots, w_7 \in \Z^7$ satisfy $w_k^T u_j > 0$ for all $k, j \in \{1, \dots, 7\}$, $\det(W_7) \neq 0$ (an exact $71$-digit nonzero integer, proving $\rank(R) = 7$), and $\|S^{-1} w_k - u_k\|_2^2 < \varepsilon^2$ for $\varepsilon = \frac{1}{5 \times 10^8}$.
+\end{enumerate}
+
+All strict inequalities in $K$ are certified without floating-point arithmetic using the exact $30$-digit rational enclosure $\underline{\alpha} < \alpha < \overline{\alpha}$ defined by $\underline{\alpha} = p_{30} / 10^{30}$ and $\overline{\alpha} = (p_{30} + 1) / 10^{30}$, where $p_{30}^3 < 2 \cdot 10^{90} < (p_{30}+1)^3$ is verified by exact integer cubing. Table~\ref{tab:constants} lists the exact certified rational bounds used in the proof of Theorem~\ref{thm:main-disproof}, alongside independent $50$-digit values from \texttt{hp\_check.py}.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Quantity & Certified Rational Bound & $50$-Digit Value (\texttt{mpmath}) & Role in Proof \\
+\midrule
+$\min_{i \neq j} M_{ij}$ & $> m_0 = 4/5$ & $0.853001740417$ & Case~A positive floor \\
+$\max_{i \neq j} M_{ij}$ & $< M_{\max} = 33$ & $32.8730374016$ & Case~A negative-term ceiling \\
+$\|Q\|_F = \sqrt{\tr(M^2)}$ & $< L = 85$ ($\tr(M^2) < 7225$) & $84.5744363931$ & Operator norm bound $\|Q\|_{\mathrm{op}} \le L$ \\
+$\min_k \lambda_{\min}(Q|_{\Pi_k \cap u_k^\perp})$ & $> c_0 = 1$ ($H_k - G_k \succ 0$) & $1.1787129$ (at $k=7$) & Case~B transverse curvature \\
+$\min_{k,s} \lambda_{k,s} / \|b_{k,s}\|_2$ & $> \gamma_0 = 1/5$ & $0.24363567$ (at $k=1$) & Case~B normal-cone coercivity \\
+$2 L^2 / c_0 + L$ & $= 14535$ (exact) & $14535$ & Case~B quadratic coefficient \\
+Case~B radius $\delta$ & $= 1/50000$ & $2 \times 10^{-5}$ & Neighborhood threshold \\
+Corner accuracy $\varepsilon$ & $= 1/500000000$ & $2 \times 10^{-9}$ & Corner perturbation bound \\
+\bottomrule
+\end{tabular}
+\caption{Exact certified rational bounds (verified in \texttt{verify\_zero\_float.py}) and independent $50$-digit values (verified in \texttt{hp\_check.py}) for the $35 \times 35$ counterexample.}
+\label{tab:constants}
+\end{table}
+
+\section{Proof of Theorem~\ref{thm:main-disproof}}\label{sec:proof-main}
+
+We divide the proof of Theorem~\ref{thm:main-disproof} into three self-contained lemmas followed by the synthesis of the exact field criterion.
+
+\begin{lemma}[Exact Real CP-Factorization and Strict Positivity of $A$]\label{lem:real-cp}
+Let $R \in \Z^{35 \times 7}$, $A = R R^T \in \Z^{35 \times 35}$, and $B = R U \in K^{35 \times 7}$. Then:
+\begin{enumerate}
+  \item $\rank(R) = \rank(A) = 7$;
+  \item $B \in K_{\ge 0}^{35 \times 7}$ has exactly $28$ zero entries (namely $B_{4(k-1)+s, k} = 0$ for $1 \le k \le 7$, $1 \le s \le 4$) and $217$ strictly positive entries;
+  \item $A = B B^T = \sum_{k=1}^7 (R u_k)(R u_k)^T$, with $22366 \le A_{ij} \le 100000000023405427513$ for all $i, j$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Exact fraction-free Bareiss elimination certifies $\det(W_7) \neq 0$, so the bottom $7$ rows of $R$ are linearly independent and $\rank(R) = 7$, whence $\rank(A) = \rank(R R^T) = 7$. For $1 \le k \le 7$ and $1 \le s \le 4$, the exact integer identities $r_{k,s}^T a_k = r_{k,s}^T b_k = r_{k,s}^T c_k = 0$ imply $r_{k,s}^T u_k = 0$ identically in $K$. For every other entry $(i, k)$ of $B = R U$ ($217$ entries in total), exact interval arithmetic in $K$ certifies $B_{ik} > 0$. Since $U U^T = I_7$ identically in $K$, we have $B B^T = R U U^T R^T = R R^T = A$. Direct integer evaluation of $A = R R^T$ confirms $\min_{i,j} A_{ij} = 22366 > 0$ and $\max_{i,j} A_{ij} = 100000000023405427513$.
+\end{proof}
+
+\begin{lemma}[Exact Subspace Bounds for $Q$]\label{lem:subspace}
+For every $k \in \{1, \dots, 7\}$, the rational vectors $a_k, b_k, c_k$ are linearly independent (so $\dim \Pi_k = 3$), $u_k^T Q u_k = 0$, $Q u_k \perp \Pi_k$, and:
+\begin{enumerate}
+  \item $v^T Q v \ge c_0 \|v\|_2^2$ for all $v \in \Pi_k \cap u_k^\perp$, where $c_0 = 1$;
+  \item $(Q u_k)^T z \ge \gamma_0 \|z\|_2$ for all $z \in \Pi_k^\perp$ satisfying $R_k z \ge 0$, where $\gamma_0 = 1/5$;
+  \item $\|Q\|_{\mathrm{op}} \le \|Q\|_F < L = 85$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $U$ is orthogonal and $Q = U M U^T$, we have $\|Q\|_{\mathrm{op}} \le \|Q\|_F = \sqrt{\tr(Q^2)} = \sqrt{\tr(M^2)}$. Exact interval arithmetic in $K$ certifies $\tr(M^2) < 7225 = 85^2$, proving~(3). The exact linear system $(M X)_{kk} = (M \widetilde{Y})_{kk} = 0$ together with $M_{kk} = 0$ implies $Q u_k \perp \spn_{\R}(u_k, x_k, \tilde{y}_k) = \Pi_k$ (also directly checked via $u_k^T Q a_k = u_k^T Q b_k = u_k^T Q c_k = 0$ identically in $K$).
+
+For~(1), set $v_{k,1} := b_k - (u_k^T b_k) u_k$ and $v_{k,2} := c_k - (u_k^T c_k) u_k$, both in $\Pi_k \cap u_k^\perp \cap K^7$. Form the exact $2 \times 2$ Gram matrix $G_k = (v_{k,p}^T v_{k,q})_{p,q=1}^2$ and restricted quadratic-form matrix $H_k = (v_{k,p}^T Q v_{k,q})_{p,q=1}^2$ over $K$. Exact interval arithmetic certifies $(G_k)_{11} > 0$ and $\det(G_k) > 0$, so $\{v_{k,1}, v_{k,2}\}$ is a basis of $\Pi_k \cap u_k^\perp$ (and consequently $\{u_k, v_{k,1}, v_{k,2}\}$ is a basis of $\Pi_k$, proving $\dim \Pi_k = 3$). Moreover, for $D_k := H_k - c_0 G_k$ ($c_0 = 1$), exact interval arithmetic certifies $(D_k)_{11} > 0$ and $\det(D_k) > 0$. By Sylvester's criterion, $D_k \succ 0$, so every $v = \xi_1 v_{k,1} + \xi_2 v_{k,2} \in \Pi_k \cap u_k^\perp$ satisfies $v^T Q v - c_0 \|v\|_2^2 = \xi^T D_k \xi \ge 0$.
+
+For~(2), since $\dim \Pi_k = 3$ we have $\dim \Pi_k^\perp = 4$. The $4$ integer rows of $R_k$ lie in $\Pi_k^\perp$ and satisfy $\det(G_{R_k}) > 0$ where $G_{R_k} := R_k R_k^T \in \Z^{4 \times 4}$, so the rows of $R_k$ form a basis of $\Pi_k^\perp$. Define the dual basis $B_k := R_k^T G_{R_k}^{-1} \in \Q^{7 \times 4}$ with columns $b_{k,1}, \dots, b_{k,4} \in \Pi_k^\perp$; then $R_k B_k = I_4$ and $B_k^T B_k = G_{R_k}^{-1}$, so $\|b_{k,s}\|_2^2 = (G_{R_k}^{-1})_{ss} \in \Q_{>0}$. For any $z \in \Pi_k^\perp$ with $y := R_k z \in \R_{\ge 0}^4$, the vector $z - B_k y \in \Pi_k^\perp$ satisfies $R_k (z - B_k y) = 0$; since the rows of $R_k$ span $\Pi_k^\perp$, we obtain $z = B_k y = \sum_{s=1}^4 y_s b_{k,s}$. Because $Q u_k = \sum_{s=1}^4 \lambda_{k,s} r_{k,s}$ identically in $K$, we have $(Q u_k)^T z = \sum_{s=1}^4 \lambda_{k,s} y_s$. Exact interval arithmetic certifies $\lambda_{k,s} > 0$ and $\lambda_{k,s}^2 / (G_{R_k}^{-1})_{ss} > \gamma_0^2 = 1/25$ for all $k, s$, whence $\|b_{k,s}\|_2 \le \lambda_{k,s} / \gamma_0$. By the triangle inequality,
+\[
+  \|z\|_2 \le \sum_{s=1}^4 y_s \|b_{k,s}\|_2 \le \frac{1}{\gamma_0} \sum_{s=1}^4 \lambda_{k,s} y_s = \frac{1}{\gamma_0} (Q u_k)^T z. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Global Copositivity and Zero-Set Rigidity on $C$]\label{lem:copositive}
+Let $C := \{x \in \R^7 : R x \ge 0\}$. Then $x^T Q x \ge 0$ for all $x \in C$, with equality $x^T Q x = 0$ if and only if $x \in \bigcup_{k=1}^7 \R_{\ge 0} u_k$.
+\end{lemma}
+
+\begin{proof}
+Clearly $0 \in C$ satisfies $0^T Q 0 = 0$, and each $u_k \in C$ satisfies $u_k^T Q u_k = M_{kk} = 0$. Since $C$ is a cone and $x^T Q x$ is homogeneous of degree~$2$, it suffices to consider an arbitrary unit vector $x \in C$ with $\|x\|_2 = 1$ and prove that $x^T Q x \ge 0$, with equality if and only if $x \in \{u_1, \dots, u_7\}$.
+
+Write $x = \sum_{k=1}^7 \alpha_k u_k$ where $\alpha_k := u_k^T x$ and $\sum_{k=1}^7 \alpha_k^2 = \|x\|_2^2 = 1$. For each $k \in \{1, \dots, 7\}$, the corner constraint $w_k^T x \ge 0$ implies $(S^{-1} w_k)^T x \ge 0$. Since $\|S^{-1} w_k - u_k\|_2 < \varepsilon = \frac{1}{5 \times 10^8}$ and $\|x\|_2 = 1$, Cauchy-Schwarz yields
+\[
+  0 \le (S^{-1} w_k)^T x = \alpha_k + (S^{-1} w_k - u_k)^T x < \alpha_k + \varepsilon,
+\]
+so $\alpha_k > -\varepsilon$ for all $k \in \{1, \dots, 7\}$. Choose $\ell \in \{1, \dots, 7\}$ maximizing $\alpha_\ell = \max_{1 \le k \le 7} \alpha_k$. Note that $\alpha_\ell > 0$, because if all $\alpha_k \le 0$ then $1 = \sum_{k=1}^7 \alpha_k^2 < 7 \varepsilon^2 < 1$, a contradiction. Let $S_- := \{k : \alpha_k < 0\}$; since $\ell \notin S_-$, we have $|S_-| \le 6$, hence $\sum_{k \in S_-} \alpha_k^2 < 6 \varepsilon^2$. Consequently $\sum_{k \notin S_-} \alpha_k^2 > 1 - 6 \varepsilon^2$, and since at most $7$ coordinates are nonnegative,
+\[
+  \alpha_\ell^2 > \frac{1 - 6 \varepsilon^2}{7}.
+\]
+Set $\delta := \frac{1}{50000}$ and split into two exhaustive cases.
+
+\medskip
+\noindent\textbf{Case A: $\sum_{j \neq \ell} \alpha_j^2 \ge \delta^2$.}
+Let $S_+ := \{j \neq \ell : \alpha_j > 0\}$. Since $\sum_{j \in S_-} \alpha_j^2 < 6 \varepsilon^2 < \delta^2$, we have $\sum_{j \in S_+} \alpha_j^2 > \delta^2 - 6 \varepsilon^2 > 0$. Because $|S_+| \le 6$, there exists $j^* \in S_+$ satisfying $\alpha_{j^*}^2 > \frac{\delta^2 - 6 \varepsilon^2}{6}$. Now expand
+\[
+  x^T Q x = \sum_{i \neq j} M_{ij} \alpha_i \alpha_j.
+\]
+Every off-diagonal entry satisfies $M_{ij} > m_0 = 4/5 > 0$, so all terms with $\alpha_i \alpha_j > 0$ (both positive or both negative) are nonnegative, and the symmetric pair $\{(\ell, j^*), (j^*, \ell)\}$ contributes at least
+\[
+  2 M_{\ell, j^*} \alpha_\ell \alpha_{j^*} > 2 m_0 \sqrt{\frac{(1 - 6 \varepsilon^2)(\delta^2 - 6 \varepsilon^2)}{42}}.
+\]
+Every negative term in the sum has one index in $S_-$ and the other in $S_+ \cup \{\ell\}$. Using $M_{ij} < M_{\max} = 33$, $|S_-| \le 6$, $|\alpha_i| < \varepsilon$ for $i \in S_-$, and $\sum_{j=1}^7 |\alpha_j| \le \sqrt{7}\,\|\alpha\|_2 = \sqrt{7}$, the total magnitude of all negative terms is strictly bounded above by
+\[
+  2 \sum_{i \in S_-} \sum_{j \in S_+ \cup \{\ell\}} M_{ij} (-\alpha_i) \alpha_j
+  \le 2 M_{\max} \left(\sum_{i \in S_-} |\alpha_i|\right)\left(\sum_{j=1}^7 |\alpha_j|\right)
+  < 2 M_{\max} (6 \varepsilon) \sqrt{7} = 12 \sqrt{7}\, M_{\max} \varepsilon.
+\]
+Squaring both bounds, the exact rational inequality
+\[
+  4 m_0^2 \cdot \frac{(1 - 6 \varepsilon^2)(\delta^2 - 6 \varepsilon^2)}{42}
+  > 1008 M_{\max}^2 \varepsilon^2
+\]
+which is cleared of denominators and certified in \texttt{verify\_zero\_float.py} as well as Lean~4.36.0 (\texttt{case\_A\_margin\_certified}), yielding $x^T Q x > 0$.
+
+\medskip
+\noindent\textbf{Case B: $\sum_{j \neq \ell} \alpha_j^2 < \delta^2$.}
+Then $\alpha_\ell = \sqrt{1 - \sum_{j \neq \ell} \alpha_j^2} > \sqrt{1 - \delta^2}$. Because $u_\ell \in \Pi_\ell$, we have the orthogonal decomposition $\R^7 = \R u_\ell \oplus (\Pi_\ell \cap u_\ell^\perp) \oplus \Pi_\ell^\perp$, so we may write uniquely
+\[
+  x = \alpha_\ell u_\ell + v + z, \qquad v \in \Pi_\ell \cap u_\ell^\perp, \quad z \in \Pi_\ell^\perp.
+\]
+Pairwise orthogonality gives $\|v\|_2^2 + \|z\|_2^2 = \|x - \alpha_\ell u_\ell\|_2^2 = \sum_{j \neq \ell} \alpha_j^2 < \delta^2$, whence $\|z\|_2 < \delta$. Because every row of $R_\ell$ lies in $\Pi_\ell^\perp$ and $\alpha_\ell u_\ell + v \in \Pi_\ell$, the cone constraint $R_\ell x \ge 0$ simplifies to $R_\ell z \ge 0$. Applying Lemma~\ref{lem:subspace} together with $u_\ell^T Q u_\ell = 0$ and $u_\ell^T Q v = 0$ (since $Q u_\ell \perp \Pi_\ell$), we expand
+\begin{align*}
+  x^T Q x
+  &= 2 \alpha_\ell (Q u_\ell)^T z + v^T Q v + 2 v^T Q z + z^T Q z \\
+  &\ge 2 \sqrt{1 - \delta^2}\, \gamma_0 \|z\|_2 + c_0 \|v\|_2^2 - 2 L \|v\|_2 \|z\|_2 - L \|z\|_2^2.
+\end{align*}
+By the elementary square identity $\bigl(\sqrt{c_0 / 2}\,\|v\|_2 - \sqrt{2 / c_0}\, L \|z\|_2\bigr)^2 \ge 0$ (formalized in Lean~4.36.0 as \texttt{case\_B\_amgm}), we have $2 L \|v\|_2 \|z\|_2 \le \frac{c_0}{2} \|v\|_2^2 + \frac{2 L^2}{c_0} \|z\|_2^2$. Substituting this bound and using $\|z\|_2 < \delta$ gives
+\[
+  x^T Q x \ge \frac{c_0}{2} \|v\|_2^2 + \|z\|_2 \left(2 \sqrt{1 - \delta^2}\, \gamma_0 - \left(\frac{2 L^2}{c_0} + L\right) \delta\right).
+\]
+For $L = 85$, $c_0 = 1$, $\gamma_0 = 1/5$, and $\delta = 1/50000$, we have $2 L^2 / c_0 + L = 14535$, and the exact rational inequality
+\[
+  4 (1 - \delta^2) \gamma_0^2 > \left(\frac{2 L^2}{c_0} + L\right)^2 \delta^2
+\]
+(verified in \texttt{verify\_zero\_float.py} and in Lean~4.36.0 as \texttt{case\_B\_margin\_certified}) ensures that the coefficient $\eta_B := 2 \sqrt{1 - \delta^2}\, \gamma_0 - 14535 \delta$ is strictly positive. Therefore
+\[
+  x^T Q x \ge \frac{c_0}{2} \|v\|_2^2 + \eta_B \|z\|_2 \ge 0,
+\]
+with equality if and only if $v = 0$ and $z = 0$, which is equivalent to $x = \alpha_\ell u_\ell = u_\ell$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-disproof}]
+Assertions~(1) and~(2) follow directly from Lemma~\ref{lem:real-cp}, except for $\cpr(A) = 7$, which follows from $\cpr(A) \ge \rank(A) = 7$ and the $7$-column factorization $A = B B^T$.
+
+For~(3), suppose $A = \sum_{j=1}^m \mu_j y_j y_j^T$ with $\mu_j \in \R_{>0}$ and $y_j \in \R_{\ge 0}^{35} \setminus \{0\}$. For every $w \in \ker(R^T)$, we have $0 = w^T A w = \sum_{j=1}^m \mu_j (w^T y_j)^2$, so $w^T y_j = 0$; hence $y_j \in \ker(R^T)^\perp = \operatorname{im}(R)$. Because $R \in \Z^{35 \times 7}$ has full column rank~$7$, the matrix
+\[
+  P_{\mathrm{left}} := (R^T R)^{-1} R^T \in \Q^{7 \times 35}
+\]
+is a rational left inverse of $R$ ($P_{\mathrm{left}} R = I_7$). Setting $x_j := P_{\mathrm{left}} y_j \in \R^7 \setminus \{0\}$, we obtain $R x_j = y_j \ge 0$ (so $x_j \in C \setminus \{0\}$), and multiplying $R \bigl(\sum_{j=1}^m \mu_j x_j x_j^T\bigr) R^T = A = R I_7 R^T$ on the left by $P_{\mathrm{left}}$ and on the right by $P_{\mathrm{left}}^T$ yields
+\begin{equation}\label{eq:lift-id}
+  \sum_{j=1}^m \mu_j x_j x_j^T = I_7.
+\end{equation}
+Taking the Frobenius inner product of~\eqref{eq:lift-id} with $Q$ gives
+\[
+  0 = \tr(M) = \tr(Q) = \langle Q, I_7 \rangle = \sum_{j=1}^m \mu_j (x_j^T Q x_j).
+\]
+By Lemma~\ref{lem:copositive}, $x_j^T Q x_j \ge 0$ for every $j$. Since $\mu_j > 0$, every term vanishes: $x_j^T Q x_j = 0$, and hence by Lemma~\ref{lem:copositive}, $x_j \in \bigcup_{k=1}^7 \R_{>0} u_k$ for all $j = 1, \dots, m$. Thus every $y_j = R x_j$ is a positive scalar multiple of some column $v_k = R u_k$ of $B$. Grouping the indices $j$ according to $k \in \{1, \dots, 7\}$, equation~\eqref{eq:lift-id} becomes $\sum_{k=1}^7 c_k u_k u_k^T = I_7$ with $c_k \ge 0$. Multiplying on the left by $u_k^T$ and on the right by $u_k$ and using orthonormality $u_k^T u_\ell = \delta_{k\ell}$ gives $c_k = 1$ for every $k = 1, \dots, 7$. Hence all $7$ rays $\R_{>0} v_k$ appear with total weight~$1$, establishing~(3).
+
+For~(4), the implication (i)~$\Rightarrow$~(ii) is immediate (take $\mu_j = 1$), and (iii)~$\Rightarrow$~(i) follows from Lemma~\ref{lem:real-cp}, since $B = R U \in K_{\ge 0}^{35 \times 7} \subseteq F_{\ge 0}^{35 \times 7}$ satisfies $A = B B^T$. To prove (ii)~$\Rightarrow$~(iii), suppose $A = \sum_{j=1}^m \mu_j y_j y_j^T$ with $\mu_j > 0$ and $y_j \in F_{\ge 0}^{35} \setminus \{0\}$. Because $P_{\mathrm{left}} \in \Q^{7 \times 35}$, every lifted vector satisfies $x_j = P_{\mathrm{left}} y_j \in F^7 \setminus \{0\}$. By~(3), there exists $j$ and $\tau > 0$ such that $x_j = \tau u_1$. By Lemma~\ref{lem:subspace}, $\dim \Pi_1 = 3$, so $u_1$ cannot be a scalar multiple of a rational vector; picking coordinates $p, q \in \{1, \dots, 7\}$ with $(u_1)_q \neq 0$ and $\rho := (u_1)_p / (u_1)_q \in K \setminus \Q$ (verified explicitly for every column $u_k$ in \texttt{verify\_zero\_float.py}), we obtain
+\[
+  \rho = \frac{(u_1)_p}{(u_1)_q} = \frac{(\tau u_1)_p}{(\tau u_1)_q} = \frac{(x_j)_p}{(x_j)_q} \in F.
+\]
+Writing $\rho = \rho_0 + \rho_1 \alpha + \rho_2 \alpha^2$ with $\rho_0, \rho_1, \rho_2 \in \Q$ and $(\rho_1, \rho_2) \neq (0, 0)$, the explicit cubic identity (formalized in Lean~4.36.0 as \texttt{cubic\_generator\_recovery}) gives
+\[
+  \rho_1^2 (\rho - \rho_0) - \rho_2 (\rho - \rho_0)^2 + 4 \rho_1 \rho_2^2 = (\rho_1^3 - 2 \rho_2^3) \alpha.
+\]
+Because $2^{1/3} \notin \Q$ (formalized constructively in Lean~4.36.0 as \texttt{int\_cbrt2\_nonzero}), we have $\rho_1^3 - 2 \rho_2^3 \neq 0$, whence
+\[
+  2^{1/3} = \alpha = \frac{\rho_1^2 (\rho - \rho_0) - \rho_2 (\rho - \rho_0)^2 + 4 \rho_1 \rho_2^2}{\rho_1^3 - 2 \rho_2^3} \in \Q(\rho) \subseteq F.
+\]
+Finally, since the splitting field of $t^3 - 2$ is non-real and $[\Q(2^{1/3}) : \Q] = 3$ is odd, $2^{1/3}$ cannot lie in any totally real number field or any iterated quadratic extension of $\Q$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:galois}: The Galois-Trace Obstruction}\label{sec:proof-galois}
+
+\begin{proof}[Proof of Theorem~\ref{thm:galois}]
+Let $\sigma : K \hookrightarrow \R$ be any real field embedding of the totally real number field $K$. Because $G = \sum_{k=1}^m \lambda_k u_k u_k^T$ has rational entries, applying $\sigma$ entrywise yields
+\begin{equation}\label{eq:galois-G}
+  G = \sigma(G) = \sum_{k=1}^m \sigma(\lambda_k)\, \sigma(u_k) \sigma(u_k)^T.
+\end{equation}
+We first verify that $\sigma(\lambda_k) > 0$ for all $k = 1, \dots, m$. Under hypothesis~(a), $\lambda_k$ is totally positive in $K$, so $\sigma(\lambda_k) > 0$ directly. Under hypothesis~(b), $m = d$, and setting $U := [u_1, \dots, u_d] \in K^{d \times d}$ and $\Lambda := \diag(\lambda_1, \dots, \lambda_d)$, we have $G = U \Lambda U^T \succ 0$, so $\det(U) \neq 0$, hence $\det(\sigma(U)) = \sigma(\det(U)) \neq 0$. Equation~\eqref{eq:galois-G} reads $\sigma(U) \sigma(\Lambda) \sigma(U)^T = G \succ 0$; by Sylvester's law of inertia, $\sigma(\Lambda)$ is positive definite, so $\sigma(\lambda_k) > 0$ for all $k = 1, \dots, d$.
+
+Next, for each $k \in \{1, \dots, m\}$, let $F_k$ be the minimal face of the rational polyhedral cone $P^* = \{x \in \R^d : R x \ge 0\}$ containing $u_k$, and let $W_k = \spn_{\R}(F_k)$. Because $P^*$ is defined by rational linear inequalities $r_i^T x \ge 0$ ($r_i \in \Q^d$), every face $F_k$ is cut out by setting a subset $I_k \subseteq \{1, \dots, n\}$ of these rational linear functionals to zero: $W_k = \{x \in \R^d : r_i^T x = 0 \text{ for all } i \in I_k\}$. Since $u_k \in W_k \cap K^d$ and $r_i \in \Q^d$, applying $\sigma$ gives
+\[
+  r_i^T \sigma(u_k) = \sigma(r_i^T u_k) = \sigma(0) = 0 \qquad \text{for all } i \in I_k,
+\]
+so $\sigma(u_k) \in W_k$ for every $k = 1, \dots, m$.
+
+By hypothesis, $Q|_{W_k} \succeq 0$ with $1$-dimensional kernel $\R u_k$, so $\sigma(u_k)^T Q \sigma(u_k) \ge 0$ for every $k$. Contracting~\eqref{eq:galois-G} with $Q$ gives
+\[
+  0 = \langle Q, G \rangle = \sum_{k=1}^m \sigma(\lambda_k)\, \bigl(\sigma(u_k)^T Q \sigma(u_k)\bigr).
+\]
+Since every $\sigma(\lambda_k) > 0$ and every $\sigma(u_k)^T Q \sigma(u_k) \ge 0$, every term must vanish (cf.\ the Lean~4.36.0 lemmas \texttt{weighted\_sum\_zero\_all\_zero} and \texttt{galois\_trace\_obstruction}):
+\[
+  \sigma(u_k)^T Q \sigma(u_k) = 0 \qquad \text{for all } k = 1, \dots, m.
+\]
+Because $\ker(Q|_{W_k}) = \R u_k$ and $\sigma(u_k) \in W_k$, it follows that $\sigma(u_k) \in \R u_k$ for every $k$ and every real embedding $\sigma : K \hookrightarrow \R$.
+
+Fix any $k \in \{1, \dots, m\}$ and choose an index $q \in \{1, \dots, d\}$ with $(u_k)_q \neq 0$. For every coordinate $p \in \{1, \dots, d\}$ and every embedding $\sigma : K \hookrightarrow \C$, since $K$ is totally real, $\sigma$ is a real embedding and $\sigma(u_k) = c_{\sigma, k} u_k$ for some $c_{\sigma, k} \in \R^\times$, whence
+\[
+  \sigma\!\left(\frac{(u_k)_p}{(u_k)_q}\right) = \frac{\sigma((u_k)_p)}{\sigma((u_k)_q)} = \frac{c_{\sigma, k} (u_k)_p}{c_{\sigma, k} (u_k)_q} = \frac{(u_k)_p}{(u_k)_q}.
+\]
+Because the ratio $(u_k)_p / (u_k)_q \in K$ is fixed by every embedding of $K$ into $\C$, it lies in $\Q$. Setting $w_k := \frac{1}{(u_k)_q} u_k$ (or $-\frac{1}{(u_k)_q} u_k$ if $(u_k)_q < 0$), we obtain a rational vector $w_k \in P^* \cap \Q^d \setminus \{0\}$ such that $u_k = \tau_k w_k$ with $\tau_k > 0$.
+
+Consequently, $G = \sum_{k=1}^m (\lambda_k \tau_k^2) w_k w_k^T$ lies in the finitely generated rational polyhedral cone $\cone_{\R}\{w_k w_k^T : 1 \le k \le m\} \subset \Sym^d(\R)$. By Carath\'{e}odory's theorem (or rational basic feasible solutions in linear programming), a rational point in a finitely generated rational cone is a nonnegative rational combination of its generators: there exist $\alpha_1, \dots, \alpha_m \in \Q_{\ge 0}$ such that $G = \sum_{k=1}^m \alpha_k w_k w_k^T$. By Lagrange's four-square theorem, each $\alpha_k \in \Q_{\ge 0}$ can be written as $\alpha_k = \sum_{t=1}^4 q_{k,t}^2$ with $q_{k,t} \in \Q_{\ge 0}$ (clearing the denominator by writing $\alpha_k = a/b = (ab)/b^2$ and writing $ab \in \Z_{\ge 0}$ as a sum of four integer squares). Hence
+\[
+  A = R G R^T = \sum_{k=1}^m \sum_{t=1}^4 \bigl(q_{k,t} R w_k\bigr)\bigl(q_{k,t} R w_k\bigr)^T
+\]
+is an explicit rational completely positive factorization of $A$, since $q_{k,t} R w_k \in \Q_{\ge 0}^n$.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:galois} explains the precise role of the complex embedding in Theorem~\ref{thm:main-disproof}. When $K$ has a complex embedding $\sigma : K \hookrightarrow \C$ with $\sigma(u_k) = x_k + i y_k$ ($x_k, y_k \in W_k$), taking real parts of $\langle Q, \sigma(G) \rangle = \langle Q, G \rangle = 0$ yields $\sum_{k=1}^m (x_k^T Q x_k - y_k^T Q y_k) = 0$ (for $\lambda_k = 1$), which is completely compatible with simultaneous strict positivity $x_k^T Q x_k > 0$ and $y_k^T Q y_k > 0$ for all $k$. Thus non-totally-real cubic degree~$3$ is the minimal algebraic degree for this exposed-face rigidity mechanism.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:rank3}: Positive Resolution for Rank at Most \texorpdfstring{$3$}{3}}\label{sec:proof-rank3}
+
+We begin with two elementary helper lemmas that keep the proof of Theorem~\ref{thm:rank3} completely self-contained.
+
+\begin{lemma}[Rational CP-Factorization in Low Rank and Interior Cones]\label{lem:lowrank-helper}
+Let $P^* \subset \R^d$ be a pointed rational polyhedral cone with nonempty interior, and let $\mathcal{C}(P^*) := \cone\{x x^T : x \in P^*\} \subset \Sym^d(\R)$.
+\begin{enumerate}
+  \item Every rational $G \in \inte(\mathcal{C}(P^*)) \cap \Sym^d(\Q)$ admits a decomposition $G = \sum_{t=1}^N \alpha_t y_t y_t^T$ with $\alpha_t \in \Q_{>0}$ and $y_t \in P^* \cap \Q^d$.
+  \item If $d \le 2$ and $P^* \subset \R^d$ is a pointed rational polyhedral cone, then every rational $G \in \mathcal{C}(P^*) \cap \Sym^d(\Q)$ admits a decomposition $G = \sum_{t=1}^N \alpha_t y_t y_t^T$ with $\alpha_t \in \Q_{>0}$ and $y_t \in P^* \cap \Q^d$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), let $D := \dim \Sym^d(\R) = d(d+1)/2$. Since $G \in \inte(\mathcal{C}(P^*))$, there exists a $D$-simplex $\Delta = \conv(M_0, \dots, M_D) \subset \mathcal{C}(P^*)$ containing $G$ in its interior, where each $M_j = \sum_{s=1}^{m_j} x_{j,s} x_{j,s}^T$ with $x_{j,s} \in P^*$. Because $P^*$ has nonempty interior, $P^* \cap \Q^d$ is dense in $P^*$. Choosing rational vectors $\tilde{x}_{j,s} \in P^* \cap \Q^d$ sufficiently close to $x_{j,s}$, the rational matrices $\widetilde{M}_j := \sum_{s=1}^{m_j} \tilde{x}_{j,s} \tilde{x}_{j,s}^T \in \Sym^d(\Q)$ remain affinely independent and still contain $G$ in the interior of $\conv(\widetilde{M}_0, \dots, \widetilde{M}_D)$. Since $G$ and $\widetilde{M}_0, \dots, \widetilde{M}_D$ are all rational, the unique barycentric coordinates $\theta_0, \dots, \theta_D > 0$ solving $G = \sum_{j=0}^D \theta_j \widetilde{M}_j$ and $\sum_{j=0}^D \theta_j = 1$ lie in $\Q_{>0}$. Expanding each $\widetilde{M}_j$ gives the claimed decomposition.
+
+For~(2), if $d = 1$ then $P^* = \R_{\ge 0} e_1$ ($e_1 \in \Q \setminus \{0\}$) and $G = \alpha e_1^2$ with $\alpha \in \Q_{\ge 0}$. If $d = 2$ and $\dim(P^*) \le 1$ we reduce to $d = 1$. Otherwise $P^* = \cone(a, b)$ for linearly independent rational vectors $a, b \in \Q^2$. Setting $T := [a, b] \in GL_2(\Q)$, we have $G \in \mathcal{C}(P^*) \iff H := T^{-1} G (T^{-1})^T \in \CP_2 = \DNN_2$. Write $H = \begin{pmatrix} p & q \\ q & r \end{pmatrix} \in \Sym^2(\Q)$ with $p, q, r \ge 0$ and $p r - q^2 \ge 0$. If $p = 0$, then $q = 0$ and $H = r e_2 e_2^T$. If $p > 0$, the exact Schur-complement identity (formalized in Lean~4.36.0 as \texttt{rank2\_schur\_identity}) gives
+\[
+  H = \frac{1}{p} \begin{pmatrix} p \\ q \end{pmatrix}\begin{pmatrix} p & q \end{pmatrix}
+    + \frac{p r - q^2}{p} \begin{pmatrix} 0 \\ 1 \end{pmatrix}\begin{pmatrix} 0 & 1 \end{pmatrix}.
+\]
+Conjugating by $T$ yields $G = \frac{1}{p} (p a + q b)(p a + q b)^T + \frac{p r - q^2}{p} b b^T$, where both weights are in $\Q_{\ge 0}$ and both vectors $p a + q b, b$ lie in $P^* \cap \Q^2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rank3}]
+Let $A \in \CP_n \cap \Q^{n \times n}$ have rank $r \le 3$. If $r = 0$, then $A = 0$ trivially. For $r \in \{1, 2, 3\}$, because $A$ is positive semidefinite of rank~$r$, there exists an index set $I \subseteq \{1, \dots, n\}$ of size $r$ such that the principal submatrix $A_{II} \in \Sym^r(\Q)$ is positive definite. By the vanishing of the Schur complement of $A_{II}$ in $A$, we have the exact rational factorization
+\[
+  A = R G R^T, \qquad R := A_{\cdot, I} \in \Q^{n \times r}, \qquad G := A_{II}^{-1} \in \Sym^r(\Q),
+\]
+where $R$ has full column rank~$r$ and $G \succ 0$. Define the rational polyhedral cone $P^* := \{x \in \R^r : R x \ge 0\} \subset \R^r$. Because $R$ has full column rank, $P^*$ is pointed ($R x = 0 \implies x = 0$). Let $P_{\mathrm{left}} := (R^T R)^{-1} R^T \in \Q^{r \times n}$. Lifting any real CP-factorization $A = \sum_t b_t b_t^T$ ($b_t \in \R_{\ge 0}^n$) via $x_t := P_{\mathrm{left}} b_t \in P^*$ gives $G = \sum_t x_t x_t^T \in \mathcal{C}(P^*)$. Since $G \succ 0$ has rank~$r$, the vectors $\{x_t\}$ span $\R^r$, so $P^*$ has nonempty interior. Conversely, any rational-weighted decomposition $G = \sum_t \alpha_t y_t y_t^T$ with $\alpha_t \in \Q_{>0}$ and $y_t \in P^* \cap \Q^r$ produces a rational CP-factorization of $A$: by Lagrange's four-square theorem each $\alpha_t = \sum_{s=1}^4 q_{t,s}^2$ ($q_{t,s} \in \Q_{\ge 0}$), and $A = \sum_{t} \sum_{s=1}^4 (q_{t,s} R y_t)(q_{t,s} R y_t)^T$ with $q_{t,s} R y_t \in \Q_{\ge 0}^n$.
+
+If $r \le 2$, Lemma~\ref{lem:lowrank-helper}(2) finishes immediately. Assume now that $r = 3$. If $G \in \inte(\mathcal{C}(P^*))$, Lemma~\ref{lem:lowrank-helper}(1) finishes immediately.
+
+Assume therefore that $G \in \partial \mathcal{C}(P^*)$. Because $P^*$ is pointed, there exists $h \in \R^3$ with $h^T x > 0$ on $P^* \setminus \{0\}$, so the cross-section $K_1 := \{x \in P^* : h^T x = 1\}$ is compact and $0 \notin \conv\{x x^T : x \in K_1\}$; hence $\mathcal{C}(P^*)$ is a closed convex cone. By the supporting hyperplane theorem, there exists a nonzero symmetric matrix $Q \in \Sym^3(\R)$ such that $\langle Q, X \rangle \ge 0$ for all $X \in \mathcal{C}(P^*)$ (equivalently, $x^T Q x \ge 0$ for all $x \in P^*$) and $\langle Q, G \rangle = 0$. Since $G \succ 0$, $Q \neq 0$, and $\langle Q, G \rangle = 0$, the matrix $Q$ is indefinite (it has at least one positive and at least one negative eigenvalue). Moreover, for any real decomposition $G = \sum_{t=1}^m x_t x_t^T$ ($x_t \in P^*$), contracting with $Q$ forces $x_t^T Q x_t = 0$ for all $t$, so $G \in \cone\{x x^T : x \in Z\}$, where $Z := \{x \in P^* : x^T Q x = 0\}$.
+
+An indefinite $3 \times 3$ symmetric matrix $Q$ has one of exactly three possible inertia triples $(n_+, n_0, n_-)$:
+
+\medskip
+\noindent\textbf{Case 1: Signature $(2, 0, 1)$.}
+By Sylvester's law of inertia, there exists $M \in GL_3(\R)$ such that $M^T Q M = \diag(1, 1, -1)$. Setting $y = M^{-1} x$, the set $\{x \in \R^3 : x^T Q x \le 0\}$ is the union of two opposite strictly convex circular cones $L_\pm := \{x : y_1^2 + y_2^2 \le y_3^2,\; \pm y_3 \ge 0\}$ meeting only at $0$. Because $P^*$ is convex and disjoint from the open convex cone $\inte(L_+)$, the Hahn-Banach separation theorem yields a hyperplane $H_+$ supporting $L_+$ and separating $P^*$ from $L_+$. Because $L_+$ is strictly convex (its cross-section $y_3 = 1$ is a Euclidean disk), $H_+ \cap \partial L_+$ consists of at most a single ray $\R_{\ge 0} a_+$. Similarly, $P^* \cap \partial L_-$ consists of at most a single ray $\R_{\ge 0} a_-$. Thus $Z \subseteq \R_{\ge 0} a_+ \cup \R_{\ge 0} a_-$, which spans a subspace of dimension at most~$2$, contradicting $\rank(G) = 3$. Hence Case~1 cannot occur.
+
+\medskip
+\noindent\textbf{Case 2: Signature $(1, 0, 2)$.}
+Here $M^T Q M = \diag(1, -1, -1)$ for some $M \in GL_3(\R)$, so $\{x \in \R^3 : x^T Q x \ge 0\} = L_+ \cup L_-$ where $L_\pm := \{x : y_2^2 + y_3^2 \le y_1^2,\; \pm y_1 \ge 0\}$ ($y = M^{-1} x$) are two opposite strictly convex circular cones. We claim that $P^*$ lies wholly in $L_+$ or wholly in $L_-$. Indeed, suppose $x_+ \in P^* \cap (L_+ \setminus \{0\})$ and $x_- \in P^* \cap (L_- \setminus \{0\})$; then $(M^{-1} x_+)_1 > 0$ and $(M^{-1} x_-)_1 < 0$, so there exists $t \in (0, 1)$ such that $x_t := (1 - t) x_+ + t x_- \in P^*$ satisfies $(M^{-1} x_t)_1 = 0$. Because $P^*$ is pointed, $x_t \neq 0$, whence $x_t^T Q x_t = -(M^{-1} x_t)_2^2 - (M^{-1} x_t)_3^2 < 0$, contradicting $x_t \in P^* \subset \{x^T Q x \ge 0\}$. Without loss of generality, $P^* \subseteq L_+$.
+
+We next claim that every nonzero $u \in Z = P^* \cap \partial L_+$ lies on an extreme ray of $P^*$. Suppose $u = v + w$ with $v, w \in P^* \subseteq L_+$ linearly independent. Writing $\hat{v} = M^{-1} v$ and $\hat{w} = M^{-1} w$, we have $\sqrt{\hat{v}_2^2 + \hat{v}_3^2} \le \hat{v}_1$ and $\sqrt{\hat{w}_2^2 + \hat{w}_3^2} \le \hat{w}_1$. By the triangle inequality in $\R^2$,
+\[
+  \sqrt{(\hat{v}_2 + \hat{w}_2)^2 + (\hat{v}_3 + \hat{w}_3)^2}
+  \le \sqrt{\hat{v}_2^2 + \hat{v}_3^2} + \sqrt{\hat{w}_2^2 + \hat{w}_3^2}
+  \le \hat{v}_1 + \hat{w}_1,
+\]
+with equality in both steps if and only if $(\hat{v}_2, \hat{v}_3)$ and $(\hat{w}_2, \hat{w}_3)$ are nonnegative scalar multiples of each other and both $\hat{v}, \hat{w} \in \partial L_+$, which forces $v$ and $w$ to be positive scalar multiples of each other, contradicting linear independence. Hence $u = v + w \in \inte(L_+)$, so $u^T Q u > 0$, a contradiction.
+
+Thus $Z$ is a finite union of extreme rays of $P^*$. Because $P^*$ is a rational polyhedral cone, every extreme ray of $P^*$ is generated by a rational vector $w_j \in P^* \cap \Q^3$. Therefore $G \in \cone_{\R}\{w_j w_j^T : w_j \in \ext(P^*) \cap Z\}$. Since $G$ and all generators $w_j w_j^T$ are rational, a rational basic feasible solution $\alpha_j \in \Q_{\ge 0}$ satisfies $G = \sum_j \alpha_j w_j w_j^T$, completing Case~2.
+
+\medskip
+\noindent\textbf{Case 3: Signature $(1, 1, 1)$.}
+Here $Q$ has rank~$2$ with one positive and one negative eigenvalue, so $Q = a a^T - b b^T$ for linearly independent $a, b \in \R^3$. Setting $\ell_1 := a - b$ and $\ell_2 := a + b$ (linearly independent), we have
+\[
+  x^T Q x = (\ell_1^T x)(\ell_2^T x) \ge 0 \qquad \text{for all } x \in P^*.
+\]
+Pick $x_0 \in \inte(P^*)$ with $\ell_1^T x_0 \neq 0$ and $\ell_2^T x_0 \neq 0$; replacing $(\ell_1, \ell_2)$ by $(-\ell_1, -\ell_2)$ if needed, assume $\ell_1^T x_0 > 0$ and $\ell_2^T x_0 > 0$. We claim that $\ell_1^T x \ge 0$ and $\ell_2^T x \ge 0$ for all $x \in P^*$. Suppose for contradiction that some $x_1 \in P^*$ satisfies $\ell_1^T x_1 < 0$; then $\ell_2^T x_1 \le 0$. Because $\ell_1$ and $\ell_2$ are linearly independent and $\inte(P^*)$ is open, we may perturb $x_0$ inside $\inte(P^*)$ so that $\ell_1^T x_0 > 0$, $\ell_2^T x_0 > 0$, and $(\ell_1^T x_0)(\ell_2^T x_1) \neq (\ell_2^T x_0)(\ell_1^T x_1)$. Then along the segment $x(t) = (1 - t) x_0 + t x_1 \in P^*$ ($t \in [0, 1]$), the two affine functions $\ell_1^T x(t)$ and $\ell_2^T x(t)$ vanish at two distinct points $t_1 \neq t_2 \in (0, 1]$; for $t$ strictly between $t_1$ and $t_2$, $(\ell_1^T x(t))(\ell_2^T x(t)) < 0$, contradicting $x(t) \in P^*$.
+
+Thus $H_1 := \{x : \ell_1^T x = 0\}$ and $H_2 := \{x : \ell_2^T x = 0\}$ are supporting hyperplanes of $P^*$, so $F_1 := P^* \cap H_1$ and $F_2 := P^* \cap H_2$ are proper faces of the rational polyhedral cone $P^*$. Hence $F_1$ and $F_2$ are rational polyhedral cones of dimension at most~$2$, and $Z = F_1 \cup F_2$. Grouping the terms of a real decomposition $G = \sum_t x_t x_t^T$ ($x_t \in F_1 \cup F_2$) gives
+\[
+  G = G_1 + G_2, \qquad G_1 \in \mathcal{C}(F_1), \quad G_2 \in \mathcal{C}(F_2).
+\]
+Let $W_1 := \spn_{\R}(F_1)$ and $W_2 := \spn_{\R}(F_2)$; both are rational subspaces of $\R^3$ of dimension at most~$2$. Because $\rank(G) = 3$, we must have $\dim(W_1 + W_2) = 3$, so without loss of generality $\dim W_1 = 2$, $W_1 \neq W_2$, and $\dim W_2 \in \{1, 2\}$.
+
+\begin{itemize}
+  \item \emph{Subcase 3a: $\dim W_2 = 1$.} Pick a rational basis $(e_1, e_2, e_3)$ of $\Q^3$ with $W_1 = \spn(e_1, e_2)$ and $W_2 = \spn(e_3)$. In this rational basis, $G_1$ is supported in the top-left $2 \times 2$ block and $G_2$ in the $(3,3)$ entry; since $G = G_1 + G_2$ is rational, both $G_1$ and $G_2$ are individually rational. Applying Lemma~\ref{lem:lowrank-helper}(2) to $G_1 \in \mathcal{C}(F_1)$ and $G_2 \in \mathcal{C}(F_2)$ yields a rational-weighted decomposition of $G$ in $P^* \cap \Q^3$.
+  \item \emph{Subcase 3b: $\dim W_2 = 2$.} Because $W_1$ and $W_2$ are distinct rational $2$-dimensional subspaces of $\R^3$, their intersection $W_1 \cap W_2 = \R e_2$ is a rational $1$-dimensional line ($e_2 \in \Q^3 \setminus \{0\}$). Extend $e_2$ to a rational basis $(e_1, e_2, e_3)$ of $\Q^3$ such that $W_1 = \spn(e_1, e_2)$ and $W_2 = \spn(e_2, e_3)$. In this rational basis, the matrices $G, G_1, G_2$ take the exact form
+  \[
+    G = \begin{pmatrix} p_1 & q_1 & 0 \\ q_1 & r & q_2 \\ 0 & q_2 & p_2 \end{pmatrix} \in \Sym^3(\Q),
+    \quad
+    G_1(r_1) = \begin{pmatrix} p_1 & q_1 & 0 \\ q_1 & r_1 & 0 \\ 0 & 0 & 0 \end{pmatrix},
+    \quad
+    G_2(r - r_1) = \begin{pmatrix} 0 & 0 & 0 \\ 0 & r - r_1 & q_2 \\ 0 & q_2 & p_2 \end{pmatrix},
+  \]
+  for some real $r_1 \in \R$. Note that $p_1 > 0$ and $p_2 > 0$ (since $G \succ 0$). Because $F_1 \subset W_1$ is a $2$-dimensional rational pointed cone, $F_1 = \cone(a_1, b_1)$ for linearly independent $a_1, b_1 \in \Q^2$ (in $(e_1, e_2)$-coordinates). Setting $T_1 := [a_1, b_1] \in GL_2(\Q)$, the membership condition $G_1(s) \in \mathcal{C}(F_1)$ is equivalent to $H_1(s) := T_1^{-1} \begin{pmatrix} p_1 & q_1 \\ q_1 & s \end{pmatrix} (T_1^{-1})^T \in \DNN_2$. Every entry of $H_1(s)$ is an affine-linear function of $s$ with rational coefficients, and $\det H_1(s) = (\det T_1)^{-2} (p_1 s - q_1^2)$ is also affine-linear in $s$ with rational coefficients (since $p_1 > 0$ is constant). Therefore $I_1 := \{s \in \R : G_1(s) \in \mathcal{C}(F_1)\}$ is a finite intersection of closed half-lines with rational endpoints. By the exact same argument, $I_2 := \{s \in \R : G_2(r - s) \in \mathcal{C}(F_2)\}$ is a finite intersection of closed half-lines with rational endpoints. Because $r_1 \in I_1 \cap I_2$, the intersection $I_1 \cap I_2$ is a nonempty closed interval (or ray) with rational endpoints (formalized in Lean~4.36.0 as \texttt{rank3\_rational\_interval\_witness}), and hence contains a rational number $r_1^* \in \Q$. Setting $r_2^* := r - r_1^* \in \Q$, both $G_1(r_1^*) \in \mathcal{C}(F_1) \cap \Sym^3(\Q)$ and $G_2(r_2^*) \in \mathcal{C}(F_2) \cap \Sym^3(\Q)$ are rational; applying Lemma~\ref{lem:lowrank-helper}(2) to each completes the proof. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Discussion and Remaining Open Questions}
+
+The results of this paper establish a sharp structural picture of the Rational Completely Positive Factorization problem:
+\begin{itemize}
+  \item Every rational completely positive matrix in $\inte(\CP_n)$ admits a rational factorization~\cite{DSV2017}, and by Theorem~\ref{thm:rank3}, every rational completely positive matrix of rank at most~$3$ (for all $n \ge 1$) admits a rational factorization, regardless of whether it lies on the boundary $\partial \CP_n$.
+  \item On the boundary $\partial \CP_n$, Conjecture~1 of Berman, D\"{u}r, and Shaked-Monderer~\cite{BDSM2015,SMDB2018} is false in general: Theorem~\ref{thm:main-disproof} exhibits an explicit entrywise strictly positive integer matrix $A \in \Z_{>0}^{35 \times 35}$ of rank~$7$ and cp-rank~$7$ whose CP-factorization over a subfield $F \subseteq \R$ exists if and only if $2^{1/3} \in F$.
+  \item By Theorem~\ref{thm:galois}, any counterexample arising from non-degenerate exposed-face rigidity must live over a non-totally-real number field, making cubic degree~$3$ minimal for this obstruction.
+\end{itemize}
+
+Two concrete quantitative questions remain open for future work:
+\begin{enumerate}
+  \item \textbf{Minimal rank $r_{\min} \in \{4, 5, 6, 7\}$:} Does every rational completely positive matrix of rank $4$, $5$, or $6$ admit a rational CP-factorization? In our cubic-field Cayley construction with $m = d$ orthonormal vectors, the tangency equations $(M X)_{kk} = (M \widetilde{Y})_{kk} = 0$ impose $2d$ linear constraints on $\binom{d}{2}$ off-diagonal variables, which first become underdetermined at $d = 6$ ($15 > 12$) and yield abundant positive-curvature solutions starting at $d = 7$ ($21 > 14$). Whether a different algebraic geometry (for example, $m > d$ non-orthogonal vectors or degenerate faces) can lower the minimal counterexample rank to $4$, $5$, or $6$ remains open.
+  \item \textbf{Minimal order $n_{\min} \in [5, 35]$:} Order $n \le 4$ is settled affirmatively~\cite{SMDB2018}. For $n = 5$, smooth rational points on the algebraic boundary hypersurface $\mathcal{H} = \{F(A) = 0\}$ ($F \in \Q[A]$) of the Hildebrand locus of $\partial \CP_5$ have rational supporting copositive matrix $S \propto \nabla F(A) \in \COP_5 \cap \Q^{5 \times 5}$, whose minimal zeros are necessarily rational (since each $S_{I,I} \in \Q^{|I| \times |I|}$ has a $1$-dimensional rational kernel). Settling whether singular boundary points of $\CP_5$ (or matrices in $\CP_6$) can fail to admit a rational CP-factorization remains an attractive open problem.
+\end{enumerate}
+
+\section*{Reproducibility and Verification Artifact}
+
+All verification code, exact integer data, high-precision checks, adversarial tests, and Lean~4.36.0 proofs are publicly archived under the MIT license at
+\begin{center}
+  \url{https://github.com/lluiseriksson/rational-cp-factorization-disproof}.
+\end{center}
+Specifically:
+\begin{itemize}
+  \item \texttt{verify/verify\_zero\_float.py} (AST $(0,0,0)$, with zero float literals and zero float, math, NumPy, or SciPy imports or calls) independently certifies Theorem~\ref{thm:main-disproof} end-to-end in exact $\Q(2^{1/3})$ and rational-interval arithmetic and outputs \texttt{ZERO\_FLOAT\_ALL\_PASS}.
+  \item \texttt{verify/hp\_check.py} independently recomputes $U, M, Q, R, A, B$ at $50$ decimal digits in \texttt{mpmath}, verifying $\|U^T U - I_7\|_\infty < 10^{-51}$, $\|B B^T - A\|_\infty < 10^{-30}$, and $2000$ random cone stress checks, outputting \texttt{HP\_ALL\_PASS}.
+  \item \texttt{tests/test\_verify.py} runs $10$ \texttt{pytest -W error} tests including five adversarial negative controls (skew-symmetry perturbation, off-subspace facet perturbation, loosened $\delta$ and $\varepsilon$, singular corner block), an exact $\Q(\sqrt{3})$ Galois-trace check for Theorem~\ref{thm:galois}, and a constructive rank-$3$ boundary splitting test for Theorem~\ref{thm:rank3}.
+  \item \texttt{lean/RationalCP.lean} and \texttt{lean/AuditAxioms.lean} build cleanly under Lean~4.36.0 (\texttt{Init}-only, with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, \texttt{admit}, or \texttt{native\_decide}, and axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$), formalizing $14$ theorems covering $\Z[2^{1/3}]$ arithmetic, constructive irrationality of $2^{1/3}$, cubic field generation, Case~A and Case~B rational margins, weighted-sum vanishing, rank-$2$ Schur decomposition, rank-$3$ rational interval splitting, skew-symmetry of $K_0, K_1$, and all $84$ exact integer orthogonality identities of $R_{28}$.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{BDSM2015}
+A.~Berman, M.~D\"{u}r, and N.~Shaked-Monderer,
+\emph{Open problems in the theory of completely positive and copositive matrices},
+Electron. J. Linear Algebra \textbf{29} (2015), 46-58.
+
+\bibitem{DSV2017}
+M.~Dutour Sikiri\'{c}, A.~Sch\"{u}rmann, and F.~Vallentin,
+\emph{Rational factorizations of completely positive matrices},
+Linear Algebra Appl. \textbf{523} (2017), 46-51.
+
+\bibitem{Hildebrand2012}
+R.~Hildebrand,
+\emph{The extreme rays of the $5 \times 5$ copositive cone},
+Linear Algebra Appl. \textbf{437} (2012), 1538-1547.
+
+\bibitem{SMB2021}
+N.~Shaked-Monderer and A.~Berman,
+\emph{Copositive and Completely Positive Matrices},
+World Scientific, Singapore, 2021.
+
+\bibitem{SMDB2018}
+N.~Shaked-Monderer, M.~D\"{u}r, and A.~Berman,
+\emph{Complete positivity over the rationals},
+Pure Appl. Funct. Anal. \textbf{3} (2018), no.~4, 681-691.
+
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Complete Listing of the Exact Integer Matrix \texorpdfstring{$R \in \Z^{35 \times 7}$}{R in Z(35x7)}}\label{app:R}
+
+Tables~\ref{tab:R28} and~\ref{tab:W7} list all $35$ exact integer rows of $R = \binom{R_{28}}{W_7} \in \Z^{35 \times 7}$ defining the strictly positive integer counterexample $A = R R^T \in \Z_{>0}^{35 \times 35}$ of Theorem~\ref{thm:main-disproof}.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Row & Col 1 & Col 2 & Col 3 & Col 4 & Col 5 & Col 6 & Col 7 \\
+\midrule
+$r_{1,1}$ & $-7196140$ & $-2095565$ & $-4141120$ & $-3871500$ & $5133609$ & $6372489$ & $-7495224$ \\
+$r_{1,2}$ & $-4854118$ & $-1348991$ & $-2736023$ & $-2539704$ & $3406920$ & $4052170$ & $-5162000$ \\
+$r_{1,3}$ & $-7032242$ & $-1856416$ & $-4164977$ & $-3825042$ & $5272983$ & $6295059$ & $-7743000$ \\
+$r_{1,4}$ & $-7269670$ & $-1784561$ & $-3989377$ & $-3871500$ & $5234268$ & $6163428$ & $-7464252$ \\
+$r_{2,1}$ & $-475179$ & $-33416$ & $161630$ & $-386291$ & $94333$ & $518041$ & $-69564$ \\
+$r_{2,2}$ & $-534450$ & $-25328$ & $201533$ & $-379967$ & $94333$ & $499069$ & $-72726$ \\
+$r_{2,3}$ & $-513928$ & $-50872$ & $197565$ & $-385237$ & $91171$ & $527527$ & $-17918$ \\
+$r_{2,4}$ & $-482818$ & $-4020$ & $205045$ & $-355725$ & $69037$ & $527527$ & $-53754$ \\
+$r_{3,1}$ & $-7042418$ & $295778$ & $1421512$ & $7194500$ & $-7626170$ & $4561313$ & $-1438900$ \\
+$r_{3,2}$ & $-7214069$ & $110687$ & $1539798$ & $7194500$ & $-7482280$ & $4259144$ & $-1064786$ \\
+$r_{3,3}$ & $-7065735$ & $481875$ & $1643482$ & $7194500$ & $-7280834$ & $4546924$ & $-1064786$ \\
+$r_{3,4}$ & $-7386170$ & $482077$ & $1559904$ & $7194500$ & $-7381557$ & $4287922$ & $-1410122$ \\
+$r_{4,1}$ & $-23092$ & $5431$ & $7283$ & $3330$ & $-14060$ & $15942$ & $5328$ \\
+$r_{4,2}$ & $-22232$ & $6629$ & $7279$ & $2886$ & $-11766$ & $14106$ & $4218$ \\
+$r_{4,3}$ & $-7572$ & $2335$ & $2393$ & $962$ & $-4366$ & $5734$ & $1554$ \\
+$r_{4,4}$ & $-11346$ & $2865$ & $3759$ & $666$ & $-6068$ & $7992$ & $2442$ \\
+$r_{5,1}$ & $-985289$ & $-1290862$ & $-445095$ & $211464$ & $-1255968$ & $231489$ & $-1326456$ \\
+$r_{5,2}$ & $-1267616$ & $-1242193$ & $-61875$ & $269136$ & $-1307232$ & $-31239$ & $-884304$ \\
+$r_{5,3}$ & $-3427039$ & $-3015497$ & $-666342$ & $2018520$ & $-4998240$ & $850662$ & $-3633336$ \\
+$r_{5,4}$ & $-235712$ & $-139900$ & $-34524$ & $50463$ & $-193842$ & $14418$ & $-230688$ \\
+$r_{6,1}$ & $-19263274$ & $-21968015$ & $-17826059$ & $-19303925$ & $-13035827$ & $29432808$ & $-22710500$ \\
+$r_{6,2}$ & $-167521$ & $-192491$ & $-160463$ & $-165401$ & $-106268$ & $236532$ & $-214250$ \\
+$r_{6,3}$ & $-18839963$ & $-18390871$ & $-16567614$ & $-17350822$ & $-11218987$ & $26798390$ & $-22710500$ \\
+$r_{6,4}$ & $-18823904$ & $-20461642$ & $-17212161$ & $-19939819$ & $-10128883$ & $27525126$ & $-22710500$ \\
+$r_{7,1}$ & $-1288160$ & $126335$ & $129535$ & $2479292$ & $-2387614$ & $1993000$ & $-813144$ \\
+$r_{7,2}$ & $-607563$ & $8733$ & $8707$ & $1076220$ & $-1102129$ & $996500$ & $-426502$ \\
+$r_{7,3}$ & $-1451226$ & $11173$ & $-7515$ & $2391600$ & $-2447404$ & $1909294$ & $-908808$ \\
+$r_{7,4}$ & $-726059$ & $52684$ & $49331$ & $1110101$ & $-1132024$ & $996500$ & $-362726$ \\
+\bottomrule
+\end{tabular}
+\caption{The $28$ exact integer facet rows $r_{k,s} \in \Pi_k^\perp \cap \Z^7$ ($1 \le k \le 7$, $1 \le s \le 4$) of $R_{28}$.}
+\label{tab:R28}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Row & Col 1 & Col 2 & Col 3 & Col 4 & Col 5 & Col 6 & Col 7 \\
+\midrule
+$w_{1}$ & $-3060064177$ & $3554991402$ & $-1069891685$ & $6998742426$ & $-3696096529$ & $3745317981$ & $-427133809$ \\
+$w_{2}$ & $908642113$ & $-7153538020$ & $2659779766$ & $1267826001$ & $-4719994633$ & $803313402$ & $-4049171569$ \\
+$w_{3}$ & $-3284337705$ & $-4351582285$ & $-3636955573$ & $866143182$ & $5903707988$ & $4483458949$ & $-1159325438$ \\
+$w_{4}$ & $-2332639006$ & $978663142$ & $-6823363564$ & $-3830144781$ & $-3690526990$ & $-1721868230$ & $-3973398383$ \\
+$w_{5}$ & $-1374559914$ & $1360937021$ & $2640236657$ & $-5776286541$ & $-2331732436$ & $6982322718$ & $1316166016$ \\
+$w_{6}$ & $-8183317889$ & $-1777142510$ & $2506494621$ & $-638062781$ & $-881105459$ & $-3611396327$ & $3060539689$ \\
+$w_{7}$ & $-2173980520$ & $3359240232$ & $4329180330$ & $-466259924$ & $3061607529$ & $-682665724$ & $-7429040314$ \\
+\bottomrule
+\end{tabular}
+\caption{The $7$ exact integer corner rows $w_k \in \Z^7$ ($1 \le k \le 7$, scale $S = 10^{10}$) of $W_7$.}
+\label{tab:W7}
+\end{table}
+
+\end{document}
